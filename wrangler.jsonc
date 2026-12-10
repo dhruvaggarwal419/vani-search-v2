@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // CLONE (v2) — separate worker and separate database; never deploys to the original "vani-search"
+  "name": "vani-search-v2",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-10-01",
+  "observability": { "enabled": true },
+  "assets": { "directory": "site", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "vani-search-v2-db", "database_id": "448c6928-bf65-4127-9105-ab4bda0318f0" }
+  ]
+}

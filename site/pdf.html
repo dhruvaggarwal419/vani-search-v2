@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF — Vāṇī Search</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#b4531a">
+<link rel="icon" href="icons/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf_viewer.min.css">
+<style>
+  :root { --bar: #211b16; --ink: #efe6dc; --accent: #f08a4b; --bg: #4a423b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); font: 15px/1.4 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); }
+  .bar { position: sticky; top: 0; z-index: 5; background: var(--bar); display: flex; align-items: center; gap: 8px; padding: 8px 12px; flex-wrap: wrap; }
+  .bar a, .bar button { color: var(--ink); background: #2f2721; border: 1px solid #4a3f36; border-radius: 8px; padding: 6px 10px; text-decoration: none; font: inherit; cursor: pointer; }
+  .bar .title { flex: 1; min-width: 140px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar .pg { font-variant-numeric: tabular-nums; color: #c9b9a8; }
+  .legend { font-size: 12.5px; color: #c9b9a8; padding: 6px 12px; background: #2a231d; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin: 0 4px 0 10px; }
+  #pages { padding: 12px 0 60px; }
+  .page { position: relative; margin: 0 auto 14px; background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.35); }
+  .page canvas { display: block; width: 100%; height: 100%; }
+  .page .num { position: absolute; top: -2px; right: -40px; color: #c9b9a8; font-size: 12px; }
+  .textLayer { opacity: 1; }
+  .textLayer span.hl-start { background: rgba(240, 138, 75, .38); border-radius: 2px; }
+  .textLayer span.hl-q { background: rgba(255, 214, 0, .55); border-radius: 2px; }
+  .msg { text-align: center; padding: 40px 16px; }
+  @media (max-width: 600px) { .page .num { display: none; } .bar .hide-s { display: none; } }
+</style>
+</head>
+<body>
+<div class="bar">
+  <a href="./" id="home" title="Vāṇī Search">← Vāṇī</a>
+  <span class="title" id="title">Ācārya commentaries — PDF</span>
+  <span class="pg" id="pg"></span>
+  <button id="zout" aria-label="Zoom out">−</button><button id="zin" aria-label="Zoom in">+</button>
+  <button id="prevp" class="hide-s">◀ earlier pages</button><button id="nextp" class="hide-s">later pages ▶</button>
+  <a id="dl" download>⤓ PDF</a>
+</div>
+<div class="legend"><i style="background:rgba(240,138,75,.6)"></i>your verse / start of the passage<i style="background:rgba(255,214,0,.7)"></i>your search words</div>
+<div id="pages"><p class="msg">Opening PDF…</p></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script type="module">
+import { foldStr, key } from "./norm.js?v=e026d600";
+pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+const P = new URLSearchParams(location.search);
+const PART = 50;
+let part = Math.max(0, parseInt(P.get("f") || "0", 10));
+const FILE = /^[\w.-]+\.pdf$/.test(P.get("file") || "") ? P.get("file") : "";   // e.g. ramayana-1.pdf
+const startPage = Math.max(1, parseInt(P.get("p") || "1", 10));
+const head = (P.get("h") || "").trim();              // e.g. "Bg 3.30" or "3.20.23 #dvn"
+const qTerms = (P.get("q") || "").split(",").map(s => s.trim()).filter(Boolean);
+const qKeys = new Set(qTerms.map(key));
+document.getElementById("title").textContent = P.get("t") || "Ācārya commentaries — PDF";
+document.title = (P.get("t") || "PDF") + " — Vāṇī Search";
+
+// the PDF's text is in the old Balaram font encoding: convert before matching words
+const BAL = { "ä":"ā","Ä":"Ā","é":"ī","É":"Ī","ü":"ū","Ü":"Ū","å":"ṛ","Å":"Ṛ","è":"ṝ","ì":"ṅ","Ì":"Ṅ","ï":"ñ","Ï":"Ñ","ö":"ṭ","Ö":"Ṭ",
+  "ò":"ḍ","Ò":"Ḍ","ë":"ṇ","Ë":"Ṇ","ç":"ś","Ç":"Ś","ñ":"ṣ","Ñ":"Ṣ","à":"ṁ","À":"Ṁ","ù":"ḥ","Ù":"Ḥ","ÿ":"ḷ" };
+const debal = t => t.replace(/[äÄéÉüÜåÅèìÌïÏöÖòÒëËçÇñÑàÀùÙÿ]/g, c => BAL[c]);
+const isHit = w => { const f = foldStr(debal(w)).replace(/[^a-z0-9]/g, ""); return f.length > 1 && (qTerms.includes(f) || qKeys.has(key(f))); };
+
+let scale = Math.min(1.6, Math.max(0.6, (window.innerWidth - 24) / 612));
+let pdf, observer;
+
+async function renderPage(n, el) {
+  if (el.dataset.done) return;
+  el.dataset.done = "1";
+  const page = await pdf.getPage(n);
+  const vp = page.getViewport({ scale });
+  const ratio = window.devicePixelRatio || 1;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.floor(vp.width * ratio); canvas.height = Math.floor(vp.height * ratio);
+  el.appendChild(canvas);
+  await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp, transform: ratio !== 1 ? [ratio, 0, 0, ratio, 0, 0] : null }).promise;
+  const tl = document.createElement("div");
+  tl.className = "textLayer";
+  tl.style.setProperty("--scale-factor", scale);
+  el.appendChild(tl);
+  const textDivs = [];
+  await pdfjsLib.renderTextLayer({ textContentSource: await page.getTextContent(), container: tl, viewport: vp, textDivs }).promise;
+  // 1) passage start: the heading line and the verse lines after it
+  if (head && n === startPage) {
+    const bare = head.replace(/ #dvn$/, "");
+    const i = textDivs.findIndex(s => { const t = s.textContent.trim(); return t === head || t.startsWith(head) || t === bare; });
+    const span = FILE ? 10 : 14;
+    if (i >= 0) {
+      // highlight the verse block: until the next verse label (ramayana) or 14 lines
+      for (let j = i; j < Math.min(textDivs.length, i + 40); j++) {
+        if (j > i && FILE && /^Rāmāyaṇa \d/.test(textDivs[j].textContent.trim())) break;
+        if (!FILE && j >= i + 14) break;
+        textDivs[j].classList.add("hl-start");
+      }
+      textDivs[i].scrollIntoView({ block: "center" });
+    }
+  }
+  // 2) search words
+  if (qTerms.length) for (const s of textDivs) if (s.textContent.split(/[\s,.;:()“”"'’!?—–-]+/).some(isHit)) s.classList.add("hl-q");
+}
+
+async function open() {
+  const pagesEl = document.getElementById("pages");
+  const url = FILE ? `pdf/${FILE}` : `pdf/acharya-${part}.pdf`;
+  document.getElementById("dl").href = url;
+  try { pdf = await pdfjsLib.getDocument(url).promise; }
+  catch (e) { pagesEl.innerHTML = `<p class="msg">Could not open the PDF. <a href="${url}" style="color:#f08a4b">Open the file directly</a>.</p>`; return; }
+  pagesEl.innerHTML = "";
+  const first = await pdf.getPage(1);
+  const vp = first.getViewport({ scale });
+  observer?.disconnect();
+  observer = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && renderPage(+e.target.dataset.n, e.target)), { rootMargin: "800px" });
+  for (let n = 1; n <= pdf.numPages; n++) {
+    const el = document.createElement("div");
+    el.className = "page"; el.dataset.n = n;
+    el.style.width = vp.width + "px"; el.style.height = vp.height + "px";
+    el.style.maxWidth = "100%";
+    el.innerHTML = `<span class="num">${FILE ? n : part * PART + n}</span>`;
+    pagesEl.appendChild(el);
+    observer.observe(el);
+  }
+  const target = pagesEl.children[Math.min(startPage, pdf.numPages) - 1];
+  await renderPage(Math.min(startPage, pdf.numPages), target);
+  if (!head || !target.querySelector(".hl-start")) target.scrollIntoView();
+  document.getElementById("pg").textContent = FILE ? `${pdf.numPages} pages` : `PDF pages ${part * PART + 1}–${part * PART + pdf.numPages}`;
+  if (FILE) { document.getElementById("prevp").hidden = document.getElementById("nextp").hidden = true; document.getElementById("dl").textContent = "⤓ Download PDF"; }
+}
+
+// "← Vāṇī" returns to the passage this PDF was opened from (same tab), else to the home page
+document.getElementById("home").onclick = e => { if (history.length > 1 && document.referrer.startsWith(location.origin)) { e.preventDefault(); history.back(); } };
+document.getElementById("zin").onclick = () => { scale = Math.min(3, scale * 1.2); open(); };
+document.getElementById("zout").onclick = () => { scale = Math.max(0.5, scale / 1.2); open(); };
+document.getElementById("prevp").onclick = () => { if (part > 0) { part--; open().then(() => window.scrollTo(0, document.body.scrollHeight)); } };
+document.getElementById("nextp").onclick = () => { part++; open().then(() => window.scrollTo(0, 0)); };
+open();
+</script>
+</body>
+</html>

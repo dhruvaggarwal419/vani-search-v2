@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vāṇī Search</title>
+<meta name="description" content="Search Śrīla Prabhupāda's books, lectures, conversations, and letters by word, related word, topic tag or śloka.">
+<meta name="theme-color" content="#b4531a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/logo.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vāṇī Search">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Serif:ital,wght@0,400;0,600;1,400&family=Noto+Serif+Devanagari:wght@400;600&family=Noto+Serif+Bengali:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=965d93be">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="#" id="home-link">
+      <img class="logo" src="icons/logo.svg" alt="" width="38" height="38">
+      <span><b>Vāṇī Search</b><small>Śrīla Prabhupāda's books, lectures &amp; letters</small></span>
+    </a>
+    <nav class="nav">
+      <a href="#library" class="navbtn" title="Library: all books with index">📚 <span class="lbl">Library</span></a>
+      <a href="#history" class="navbtn" id="hist-link" title="History: the last 25 places you read">🕘 <span class="lbl">History</span></a>
+      <button class="navbtn" id="bm-btn" type="button" title="Bookmark" aria-haspopup="menu" aria-expanded="false">🔖 <span class="lbl">Bookmark</span> <span id="bm-n" class="cnt"></span></button>
+      <a href="#admin" class="navbtn" id="adminlink" hidden title="Admin panel">⚙ <span class="lbl">Admin</span></a>
+      <button class="navbtn" id="login" title="Admin">⚙ <span class="lbl">Admin</span></button>
+      <button class="navbtn" id="theme" title="Light / dark" aria-label="Toggle light or dark theme">◐</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <form id="form" class="search" role="search" autocomplete="off">
+    <div class="box">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" enterkeyhint="search" placeholder="Word, topic, verse or śloka — lust, क्रोध, BG 3.37, karmany evadhikaras te" aria-label="Search">
+      <button type="submit">Search</button>
+    </div>
+    <details class="adv" id="adv"><summary>Advanced search <span class="advon" id="advon" hidden>· on</span></summary>
+      <div class="adv-grid">
+        <label>All these words <small>AND &amp;</small><input id="adv-all" autocomplete="off" placeholder="japa attention"></label>
+        <label>Any of these words <small>OR</small><input id="adv-any" autocomplete="off" placeholder="chanting kirtana"></label>
+        <label>Exact phrase <small>“…”</small><input id="adv-exact" autocomplete="off" placeholder="holy name"></label>
+        <label>Exclude these words <small>NOT or −</small><input id="adv-none" autocomplete="off" placeholder="maya"></label>
+        <label>Book <select id="adv-book"></select></label>
+        <label>Author <input id="adv-author" autocomplete="off" placeholder="e.g. Prabhupāda, Vālmīki"></label>
+      </div>
+      <div class="adv-ref"><label>Go to a verse <small>BG · SB · CC · CB · CK · CM</small><span class="adv-refrow"><input id="adv-ref" autocomplete="off" placeholder="e.g. CB 1.2.3"><button type="button" class="btn" id="adv-ref-go">Go</button></span></label></div>
+      <fieldset class="adv-cats"><legend>Category <small>(tick one or more)</small></legend><div id="adv-cats"></div></fieldset>
+      <div class="adv-btns"><button type="button" class="btn primary" id="adv-go">Search</button><button type="button" class="btn" id="adv-clear">Clear</button><span class="when" id="adv-msg"></span></div>
+      <div class="adv-help">
+        <b>You can also type these in the search bar:</b>
+        <ul>
+          <li><code>(chanting OR japa) AND attention</code> — brackets and AND / OR (capital letters; <code>&amp;</code> also means AND)</li>
+          <li><code>"holy name"</code> — exact phrase: the words next to each other, in this order</li>
+          <li><code>japa -maya</code> or <code>japa NOT maya</code> — leave out passages that have the word</li>
+          <li><code>devot*</code> — every word starting with these letters (3 letters or more)</li>
+          <li><code>NEAR(chanting attention, 10)</code> — the two words with at most 10 words between them</li>
+        </ul>
+        <b style="display:block;margin-top:6px">Verse abbreviations</b>
+        <ul>
+          <li><code>BG 2.13</code> Bhagavad-gītā · <code>SB 1.2.6</code> Śrīmad-Bhāgavatam (canto.chapter.verse) · <code>NOI 1</code> · <code>KB</code></li>
+          <li><code>CC 1.2.3</code> (or <code>CC Ādi 2.3</code>) Caitanya-caritāmṛta: 1 = Ādi, 2 = Madhya, 3 = Antya-līlā, then chapter and verse</li>
+          <li><code>CB 1.2.3</code> Caitanya-bhāgavata: khaṇḍa (1 Ādi, 2 Madhya, 3 Antya), chapter, verse</li>
+          <li><code>CK 1.2.3</code> Caitanya Carita Mahā-kāvya: prakrama, sarga, verse</li>
+          <li><code>CM 52</code> Caitanya-maṅgala: page of its PDF</li>
+        </ul>
+        <small>With any of these, every condition is applied exactly: no related words, synonyms or guessing are added. Words side by side then mean AND. The same rules work for books added by the administrator.</small>
+        <div class="row" id="adv-ex"></div>
+      </div>
+    </details>
+    <div class="opts">
+      <div class="groups" id="groups" role="group" aria-label="Filter"></div>
+    </div>
+    <div class="opts opts2">
+      <label class="switch" title="Also search spelling variants and Sanskrit / English equivalents (lust → kāma)">
+        <input type="checkbox" id="related" checked><span></span> Related words
+      </label>
+      <label class="switch" id="meaning-wrap" hidden title="Also find passages with the same meaning in other words">
+        <input type="checkbox" id="meaning"><span></span> Meaning search
+      </label>
+      <label class="switch" title="Match only the spelling you typed (capital letters and accents do not matter): no spelling variants, no related words. Useful for Sanskrit words.">
+        <input type="checkbox" id="exact"><span></span> Exact words
+      </label>
+      <select id="sort" aria-label="Sort">
+        <option value="book">Book order</option>
+        <option value="rel">Best match</option>
+        <option value="old">Oldest first</option>
+        <option value="new">Newest first</option>
+      </select>
+    </div>
+    <details class="colls" id="colls-wrap"><summary>Choose books / collections</summary><div id="colls"></div></details>
+  </form>
+
+  <section id="view" aria-live="polite"></section>
+</main>
+
+<footer class="foot wrap">
+  <p>Every passage links to its original source (vedabase.io, prabhupadavani.org). Texts are © their publishers; this site is an index to help study.
+  Summaries and tags were made by AI — please read the original before quoting.</p>
+  <p><a href="#reviews">Give a review</a> · <a href="#about">How search works</a></p>
+</footer>
+
+<script type="module" src="app.js?v=561b43c6"></script>
+</body>
+</html>

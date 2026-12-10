@@ -1,0 +1,19 @@
+{
+  "name": "Vāṇī Search — Śrīla Prabhupāda's books, lectures & letters",
+  "short_name": "Vāṇī Search",
+  "description": "Search Śrīla Prabhupāda's books, lectures, conversations, letters and ācārya commentaries by word, related word, topic tag or śloka.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#faf6ef",
+  "theme_color": "#b4531a",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Saved passages", "url": "./#saved" },
+    { "name": "Reviews", "url": "./#reviews" }
+  ]
+}

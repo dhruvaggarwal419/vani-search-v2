@@ -1,0 +1,12 @@
+.env
+.dev.vars*
+.wrangler/
+node_modules/
+raw/
+build/out/
+build/hindi_src/
+site/data/
+site/pdf/
+__pycache__/
+*.pdf
+*.jsonl
